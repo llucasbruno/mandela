@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ecossistema NTW - Interactive Modes</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #020b1c;
+            
+            /* --- CORES DINÂMICAS --- */
+            --neon-blue: #00aaff; /* Cor Padrão */
+            --neon-glow: #00aaff; /* Brilho Padrão */
+            
+            --deep-blue: #003366;
+            --modal-bg: #1a1f2e;
+            --text-gray: #b0b8c4;
+        }
+
+        /* --- TEMA NTW DOCTOR --- */
+        body.doctor-active {
+            --neon-blue: #008f7a; /* Teal Escuro para contraste */
+            --neon-glow: #93D5C4; /* Cor Solicitada para o Brilho */
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            background: radial-gradient(circle at center, #051536 0%, #020b1c 100%);
+            font-family: 'Montserrat', sans-serif;
+            color: white;
+            transition: background 1s ease;
+        }
+
+        /* --- LAYERS --- */
+        #blur-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: filter 0.8s ease;
+            z-index: 1;
+        }
+
+        #blur-container.blurred {
+            filter: url(#turbulence-blur) brightness(0.4);
+            pointer-events: none;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        .svg-filters {
+            position: absolute;
+            width: 0;
+            height: 0;
+        }
+
+        /* TÍTULO */
+        .title-overlay {
+            position: absolute;
+            top: 50%;
+            left: 5%;
+            transform: translateY(-50%);
+            z-index: 50;
+            pointer-events: none;
+            max-width: 350px;
+            transition: opacity 0.5s;
+        }
+
+        #blur-container.blurred .title-overlay {
+            opacity: 0.3;
+        }
+
+        .title-overlay h1 {
+            font-size: 3.0rem;
+            line-height: 1;
+            font-weight: 800;
+            margin: 0;
+            text-shadow: 0 5px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .title-overlay span {
+            color: var(--neon-blue);
+            display: block;
+            transition: color 1s ease;
+        }
+
+        .title-overlay p {
+            margin-top: 15px;
+            color: #8892b0;
+            font-size: 1rem;
+        }
+
+        /* --- ÍCONES (PIVÔ ZERO) --- */
+        .orbit-element {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            z-index: 20;
+            cursor: pointer;
+        }
+
+        .icon-bubble {
+            position: absolute;
+            top: -25px;
+            left: -25px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--neon-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+            box-shadow: 0 0 15px var(--neon-glow);
+            transition: background-color 1s ease, box-shadow 1s ease, transform 0.3s;
+            overflow: hidden;
+        }
+
+        .custom-icon-img {
+            width: 35px;
+            height: 35px;
+            object-fit: contain;
+        }
+
+        .icon-bubble svg:not(.custom-icon-img) {
+            width: 28px;
+            height: 28px;
+            fill: currentColor;
+        }
+
+        .icon-label {
+            position: absolute;
+            top: 40px;
+            left: -60px;
+            width: 120px;
+            font-size: 0.7rem;
+            color: #dbe4f0;
+            font-weight: 600;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+            text-align: center;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            line-height: 1.3;
+        }
+
+        .orbit-element:hover .icon-bubble {
+            transform: scale(1.2);
+            box-shadow: 0 0 20px var(--neon-blue), 0 0 50px var(--neon-glow);
+            z-index: 100;
+        }
+
+        .orbit-element:hover .icon-label {
+            opacity: 1;
+            color: white;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* --- NÚCLEO CENTRAL --- */
+        #center-point {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: 10;
+        }
+
+        .venn-circle,
+        .vc-center {
+            text-decoration: none;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .venn-circle {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 5px 15px rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            margin-top: -80px;
+            margin-left: -80px;
+            overflow: hidden;
+        }
+
+        .vc-top {
+            background: linear-gradient(135deg, #7CCCB7, #ffffff);
+            box-shadow: 0 10px 30px rgba(124, 204, 183, 0.4), inset 0 5px 15px rgba(255, 255, 255, 0.2);
+            transform: translateY(-70px);
+            z-index: 2;
+        }
+
+        .vc-right-agro {
+            background: linear-gradient(135deg, #195E31, #ffffff);
+            box-shadow: 0 10px 30px rgba(25, 94, 49, 0.4), inset 0 5px 15px rgba(255, 255, 255, 0.2);
+            transform: translate(60px, 40px);
+            z-index: 1;
+        }
+
+        .vc-left {
+            background: linear-gradient(135deg, #ff9f43, #d35400);
+            transform: translate(-60px, 40px);
+            z-index: 1;
+        }
+
+        .vc-center {
+            position: absolute;
+            width: 110px;
+            height: 110px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 0 35px rgba(255, 255, 255, 0.8);
+            overflow: hidden;
+        }
+
+        .center-logo {
+            width: 80%;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .vc-top:hover {
+            transform: translateY(-70px) scale(1.05);
+            z-index: 20;
+        }
+
+        .vc-right-agro:hover {
+            transform: translate(60px, 40px) scale(1.05);
+            z-index: 15;
+        }
+
+        .vc-left:hover {
+            transform: translate(-60px, 40px) scale(1.05);
+            z-index: 15;
+        }
+
+        .vc-center:hover {
+            transform: translate(-50%, -50%) scale(1.05);
+            z-index: 30;
+            box-shadow: 0 0 50px rgba(255, 255, 255, 1);
+        }
+
+        /* TEXTO GIRATÓRIO */
+        .curved-text-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 380px;
+            height: 380px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+            animation: spin-slow 80s linear infinite;
+        }
+
+        @keyframes spin-slow {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-container {
+            background-color: var(--modal-bg);
+            width: 90%;
+            max-width: 650px;
+            border-radius: 20px;
+            padding: 40px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transform: scale(0.9) translateY(20px);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-container {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: var(--neon-blue);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+            z-index: 10;
+        }
+
+        .close-btn:hover {
+            transform: rotate(90deg);
+            background: white;
+            color: var(--neon-blue);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-icon-lg {
+            width: 60px;
+            height: 60px;
+            background: var(--neon-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-right: 20px;
+            box-shadow: 0 0 25px var(--neon-glow);
+            flex-shrink: 0;
+            transition: background 1s ease, box-shadow 1s ease;
+        }
+
+        .modal-icon-lg img {
+            width: 35px;
+            height: 35px;
+            object-fit: contain;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin: 0;
+            color: white;
+            line-height: 1.2;
+        }
+
+        .modal-body {
+            display: block;
+        }
+
+        .modal-text {
+            width: 100%;
+        }
+
+        .modal-text p {
+            color: var(--text-gray);
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+        }
+
+        .modal-text ul {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 15px;
+        }
+
+        .modal-text li {
+            margin-bottom: 10px;
+            padding-left: 25px;
+            position: relative;
+            color: var(--text-gray);
+            font-size: 0.95rem;
+        }
+
+        .modal-text li i {
+            color: var(--neon-blue);
+            position: absolute;
+            left: 0;
+            top: 4px;
+            font-size: 0.8rem;
+            transition: color 1s ease;
+        }
+
+        /* --- ESTILOS DAS ABAS (TABS) --- */
+        .tabs-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover,
+        .tab-btn.active {
+            background: var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-glow);
+        }
+
+        .tab-content-item {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .tab-content-item.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-neon {
+            background: var(--neon-blue);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(0, 170, 255, 0.4);
+        }
+
+        .btn-neon:hover {
+            background: white;
+            color: var(--neon-blue);
+            box-shadow: 0 0 30px var(--neon-glow);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-outline:hover {
+            border-color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Tags de Trilha */
+        .trilha-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+
+        .trilha-tag {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #dbe4f0;
+        }
+
+        @media (max-width: 1024px) {
+            .title-overlay {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <svg class="svg-filters">
+        <defs>
+            <filter id="turbulence-blur">
+                <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="30" />
+                <feGaussianBlur stdDeviation="5" />
+            </filter>
+        </defs>
+    </svg>
+
+    <div id="blur-container">
+        <div class="title-overlay">
+            <h1>O maior <span>ecossistema</span> contábil do Brasil!</h1>
+            <p>Clique e arraste a roda para explorar.</p>
+        </div>
+
+        <canvas id="physicsCanvas"></canvas>
+
+        <div id="center-point">
+            <a href="#" class="venn-circle vc-top" id="btn-doctor">
+                <img src="img/ntw-doctor.webp" alt="NTW Doctor" class="center-logo">
+            </a>
+            
+            <a href="#" class="venn-circle vc-right-agro">
+                <img src="img/Logo-NTW-Agro.webp" alt="NTW Agro" class="center-logo">
+            </a>
+            <a href="#" class="venn-circle vc-left">
+                <img src="img/tutoreanos.png" alt="Tutoreanos" class="center-logo">
+            </a>
+            
+            <a href="#" class="vc-center" id="btn-center">
+                <img src="img/ntwlogo.png" alt="NTW Logo" class="center-logo">
+            </a>
+        </div>
+
+        <div class="curved-text-container">
+            <svg viewBox="0 0 500 500" width="100%" height="100%">
+                <path id="curve" d="M 250, 250 m -210, 0 a 210,210 0 1,1 420,0 a 210,210 0 1,1 -420,0"
+                    fill="transparent" />
+                <text fill="white" font-size="14" font-weight="bold" letter-spacing="4"
+                    style="text-transform: uppercase; opacity: 0.8;">
+                    <textPath xlink:href="#curve" startOffset="0%">
+                        &nbsp;&nbsp;&nbsp;Nuvem &nbsp;&bull;&nbsp; Inteligência Artificial &nbsp;&bull;&nbsp; Nuvem
+                        &nbsp;&bull;&nbsp; Inteligência Artificial &nbsp;&bull;&nbsp;
+                    </textPath>
+                </text>
+            </svg>
+        </div>
+
+        <div id="icons-layer"></div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-container">
+            <div class="close-btn" id="closeModal"><i class="fa-solid fa-times"></i></div>
+
+            <div class="modal-header">
+                <div class="modal-icon-lg" id="mIcon"><i class="fa-solid fa-robot"></i></div>
+                <h2 class="modal-title" id="mTitle">Título do Item</h2>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-text" id="modalTextContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const items = [
+            { 
+                label: "História", 
+                icon: null, 
+                customSvg: `<img src="svg/01_principal_história.svg" class="custom-icon-img" alt="História">`,
+                modalTitle: "Mais de 35 anos de História | O Futuro da Contabilidade Consultiva",
+                modalDescription: `
+                    <p>Em um mercado de constantes mudanças, o sucesso exige mais do que apenas números: exige gestão, inovação e um parceiro sólido.</p>
+                    <p>A NTW Contabilidade e Gestão Empresarial nasceu em 1989, do pioneirismo de Nathaniel Pereira e Walter Teixeira, com a missão de transformar dados contábeis em verdadeiras estratégias de negócios.</p>
+                    <p>O nosso ponto de virada histórico aconteceu em 2010, quando lançamos a nossa rede de franquias e nos tornamos a primeira franquia contábil do Brasil. Esse movimento validou nosso modelo de negócio e nos colocou na vanguarda do setor.</p>
+                    <p>Somos, hoje, a maior e mais premiada rede de escritórios contábeis da América Latina, um modelo de negócio testado e comprovado que te coloca à frente.</p>
+                `
+            },
+            { 
+                label: "Academy", 
+                icon: null, 
+                customSvg: `<img src="svg/02_principal_academy.svg" class="custom-icon-img" alt="Academy">`,
+                modalTitle: "Academy NTW",
+                modalDescription: `
+                    <p>A plataforma de Ensino à Distância exclusiva para a Rede NTW, com conteúdos incríveis para seu escritório evoluir junto com a rede NTW.</p>
+                `
+            },
+            { 
+                label: "Digital", 
+                icon: null, 
+                customSvg: `<img src="svg/03_principal_digital.svg" class="custom-icon-img" alt="Digital">`,
+                modalTitle: "NTW Digital",
+                modalDescription: `
+                    <p>A NTW Digital é uma solução especializada da NTW, voltada para atender clientes de baixo faturamento e menor complexidade.</p>
+                    <p>Ao indicar um cliente para a NTW Digital, você recebe 30% de comissão recorrente enquanto ele permanecer ativo na plataforma. Caso o cliente seja desenquadrado da NTW Digital, ele retornará automaticamente para a sua carteira de atendimento, permitindo que o relacionamento com o cliente continue sob sua gestão.</p>
+                    <p>Essa parceria oferece uma oportunidade de ganho recorrente, mantendo a flexibilidade e o controle sobre seus clientes.</p>
+                `
+            },
+            { 
+                label: "Premiações", 
+                icon: null, 
+                customSvg: `<img src="svg/04_principal_premiacoes.svg" class="custom-icon-img" alt="Premiações">`,
+                modalTitle: "Premiações e Reconhecimento",
+                modalDescription: `
+                    <p style="font-weight: 700; color: white; margin-bottom: 20px; font-size: 1.1rem;">Somos a maior e mais premiada rede de escritórios contábeis da América Latina!</p>
+                    <ul>
+                        <li><i class="fa-solid fa-trophy"></i> Premiada pela ABF – Associação Brasileira de Franchising com 10 chancelas consecutivas em excelência de franchising.</li>
+                        <li><i class="fa-solid fa-earth-americas"></i> Única Franquia Contábil do Brasil com chancela internacional.</li>
+                        <li><i class="fa-solid fa-star"></i> Cotação 5 estrelas das melhores Franquias do Brasil, eleita pela PGN – Pequenas Empresas Grandes Negócios.</li>
+                    </ul>
+                `
+            },
+            { 
+                label: "Treinamento", 
+                icon: null, 
+                customSvg: `<img src="svg/05_principal_treinamento.svg" class="custom-icon-img" alt="Treinamento">`,
+                modalTitle: "Treinamento Inicial",
+                modalDescription: `
+                    <p>O treinamento inicial da NTW Franquia Contábil é realizado de forma online, proporcionando flexibilidade e permitindo que os franqueados possam acessá-lo de qualquer lugar.</p>
+                    <p>Além disso, o franqueado recebe acompanhamento contínuo para garantir que esteja totalmente preparado para a operação da unidade.</p>
+                `
+            },
+            { 
+                label: "Sistemas", 
+                icon: null, 
+                customSvg: `<img src="svg/06_principal_sistemas.svg" class="custom-icon-img" alt="Sistemas">`,
+                modalTitle: "Sistemas Integrados NTW",
+                tabs: [
+                    {
+                        name: "NTW Planning",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Planejamento Estratégico</h3>
+                            <p>O NTW Planning é um sistema desenvolvido para apoiar o franqueado na construção e acompanhamento do seu planejamento estratégico, ajudando a pensar e agir como um verdadeiro estrategista.</p>
+                            <p>A plataforma facilita a modelagem do negócio de forma estruturada, permitindo que o franqueado defina metas, direcione ações e monitore resultados com clareza e foco.</p>
+                            <p>Para a franqueadora, o NTW Planning é uma ferramenta essencial na realização da consultoria de campo, pois fornece uma visão completa do direcionamento estratégico de cada unidade.</p>
+                        `
+                    },
+                    {
+                        name: "NTW Easy",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">NTW EASY (Sistema Financeiro)</h3>
+                            <p>O NTW EASY é um sistema financeiro exclusivo para franqueados da NTW. FÁCIL de usar, totalmente intuitivo e foi criado para facilitar sua rotina de gestão financeira.</p>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> Controle de contratos e Gestão financeira</li>
+                                <li><i class="fa-solid fa-check"></i> Gerenciamento de Contas a pagar e receber</li>
+                                <li><i class="fa-solid fa-check"></i> Movimentações bancárias</li>
+                                <li><i class="fa-solid fa-check"></i> Emissão de Nota Fiscal (+1.500 municípios)</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        name: "NTW Manager",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">NTW MANAGER (Modelo de Gestão)</h3>
+                            <p>Contabilidade é processo. E escritórios organizados têm maiores possibilidades de identificação de oportunidades e de obter sucesso.</p>
+                            <p>Por isso, a NTW desenvolveu processos e controles de gestão para uma contabilidade estratégica e de resultado.</p>
+                        `
+                    },
+                    {
+                        name: "NTW Quality",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">NTW QUALITY (Modelo da Qualidade)</h3>
+                            <p>Desenvolvido para apoiar o processo de gestão do sistema da qualidade do franqueado. Estruturado seguindo a lógica da ISO 9001.</p>
+                            <ul>
+                                <li><i class="fa-solid fa-clipboard-check"></i> Registro de oportunidade de melhoria</li>
+                                <li><i class="fa-solid fa-clipboard-check"></i> Avaliação de fornecedor e Ocorrências</li>
+                                <li><i class="fa-solid fa-clipboard-check"></i> Registro de não conformidade</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        name: "App NTW",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Aplicativo NTW</h3>
+                            <p>O App NTW foi desenvolvido para facilitar a comunicação com o Cliente, com diversas funcionalidades na palma da mão.</p>
+                            <ul>
+                                <li><i class="fa-solid fa-mobile-screen"></i> Solicitações, Comunicados e Fale Conosco</li>
+                                <li><i class="fa-solid fa-mobile-screen"></i> Boletos NTW e Guias de impostos</li>
+                            </ul>
+                        `
+                    }
+                ]
+            },
+            { 
+                label: "Central", 
+                icon: null, 
+                customSvg: `<img src="svg/07_principal_central.svg" class="custom-icon-img" alt="Central">`,
+                modalTitle: "Central de Processamento NTW",
+                modalDescription: `
+                    <p>Na central de processamento da NTW, você pode terceirizar seus processos contábeis de forma total ou sazonal, com a tranquilidade de saber que assumimos toda a responsabilidade pelos envios das obrigações acessórias.</p>
+                    <p>Processamos empresas de todos os segmentos, portes e níveis de complexidade, garantindo agilidade, conformidade e qualidade nos serviços.</p>
+                    <p>A central é exclusiva para franqueados NTW e oferece um custo de terceirização abaixo do praticado no mercado, permitindo que você ganhe mais tempo para focar no relacionamento com seus clientes.</p>
+                `
+            },
+            { 
+                label: "Marketplace", 
+                icon: null, 
+                customSvg: `<img src="svg/08_principal_marketplace.svg" class="custom-icon-img" alt="Marketplace">`,
+                modalTitle: "Marketplace de Soluções",
+                modalDescription: `
+                    <p>As parcerias da NTW são desenvolvidas estrategicamente para complementar e fortalecer o atendimento ao cliente final, oferecendo aos franqueados acesso a soluções exclusivas em diversas áreas.</p>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> Recuperação tributária</li>
+                        <li><i class="fa-solid fa-check"></i> Redução de custo de energia e Seguros</li>
+                        <li><i class="fa-solid fa-check"></i> Certificação digital e Softwares</li>
+                        <li><i class="fa-solid fa-check"></i> Instituições financeiras e Consultoria empresarial</li>
+                    </ul>
+                    <p>Esses parceiros são cuidadosamente selecionados para garantir qualidade, inovação e condições diferenciadas, permitindo que o franqueado amplie seu portfólio de ofertas.</p>
+                `
+            },
+            { 
+                label: "Consultoria S.", 
+                icon: null, 
+                customSvg: `<img src="svg/09_principal_consultoria_s.svg" class="custom-icon-img" alt="Consultoria S.">`,
+                modalTitle: "Consultoria de Sucesso",
+                tabs: [
+                    {
+                        name: "Marketing",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">NTW na Mídia</h3>
+                            <p>Uma das principais estratégias para o seu escritório crescer é o Marketing (on-line e off-line). Pensamos o marketing como um pilar da evolução do seu negócio.</p>
+                            <ul>
+                                <li><i class="fa-solid fa-bullhorn"></i> Inteligência de marketing</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> Desenvolvimento de campanhas institucionais e locais</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> Tratamento e envio de leads para as unidades</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> Estratégias de engajamento e Funil de vendas</li>
+                            </ul>
+                            <p><strong>NTW Store:</strong> E-commerce com produtos e brindes da marca NTW.</p>
+                        `
+                    },
+                    {
+                        name: "Suporte NTW Group",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Suporte NTW Group</h3>
+                            <p>A estrutura central de apoio ao franqueado divide-se em três pilares fundamentais:</p>
+                            
+                            <div style="margin-top:15px;">
+                                <strong style="color:var(--neon-blue);">1. Suporte Administrativo</strong>
+                                <p style="font-size:0.9rem; margin-bottom:10px;">Reunião de boas-vindas, Criação de acessos e Suporte contínuo.</p>
+                                
+                                <strong style="color:var(--neon-blue);">2. Suporte de Sistemas</strong>
+                                <p style="font-size:0.9rem; margin-bottom:10px;">Treinamento de sistemas e Suporte operacional.</p>
+                                
+                                <strong style="color:var(--neon-blue);">3. Suporte da Consultoria</strong>
+                                <p style="font-size:0.9rem;">Para dar continuidade no suporte, sua unidade contará com uma equipe multidisciplinar focada no seu crescimento.</p>
+                                <ul style="margin-top:5px; font-size:0.85rem;">
+                                    <li>Acompanhamento da implantação</li>
+                                    <li>Acompanhamento da certificação de qualidade</li>
+                                    <li>Desenvolvimento da unidade</li>
+                                    <li>Manuais de uso da marca e fluxos de processos</li>
+                                </ul>
+                            </div>
+                        `
+                    },
+                    {
+                        name: "Projetos e Inovação",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Projetos e Inovação</h3>
+                            <p>Desenvolvimento constante de novas soluções para manter a rede à frente do mercado, com pesquisa e implementação de novas tecnologias e processos.</p>
+                        `
+                    }
+                ]
+            },
+            { 
+                label: "Marketing", 
+                icon: null, 
+                customSvg: `<img src="svg/10_principal_marketing.svg" class="custom-icon-img" alt="Marketing">` 
+            },
+            { 
+                label: "Consultoria C.", 
+                icon: null, 
+                customSvg: `<img src="svg/11_principal_consultoria_c.svg" class="custom-icon-img" alt="Consultoria C.">`,
+                modalTitle: "Consultoria de Campo",
+                modalDescription: `
+                    <div style="margin-bottom: 20px;">
+                        <div style="display:flex; align-items:center; margin-bottom:10px;">
+                            <i class="fa-solid fa-chalkboard-user" style="color:var(--neon-blue); margin-right:10px; font-size:1.2rem;"></i>
+                            <h4 style="margin:0; color:white;">Treinamento Inicial</h4>
+                        </div>
+                        <p style="font-size:0.9rem; color:#b0b8c4; text-align:justify; margin-left:30px;">
+                            As mais de 80 aulas online disponíveis no portal NTW Academy são gravadas, permitindo que você acesse o conteúdo com flexibilidade e no seu próprio ritmo. 
+                            Além disso, o treinamento inicial é complementado com encontros ao vivo por videoconferência, onde você poderá interagir diretamente com os consultores de implantação e a equipe gestora da franqueadora, garantindo suporte, esclarecimento de dúvidas e maior aproximação com o conteúdo prático. Tudo foi pensado para apoiar seu desenvolvimento e sucesso na rede.
+                        </p>
+                    </div>
+
+                    <ul style="list-style:none; padding:0; margin-top:15px;">
+                        <li style="margin-bottom:15px; color:#b0b8c4;">
+                            <div style="display:flex; align-items:center;">
+                                <i class="fa-solid fa-check-circle" style="color:var(--neon-blue); margin-right:10px;"></i> 
+                                <strong style="color:white;">Inauguração da Unidade</strong>
+                            </div>
+                        </li>
+                        
+                        <li style="margin-bottom:15px; color:#b0b8c4;">
+                            <div style="display:flex; align-items:center; margin-bottom:5px;">
+                                <i class="fa-solid fa-road" style="color:var(--neon-blue); margin-right:10px;"></i> 
+                                <strong style="color:white;">Trilhas de Conhecimento</strong>
+                            </div>
+                            <div class="trilha-tags" style="margin-left:28px;">
+                                <span class="trilha-tag">Marketing</span>
+                                <span class="trilha-tag">Vendas</span>
+                                <span class="trilha-tag">Pessoas</span>
+                                <span class="trilha-tag">Gestão</span>
+                            </div>
+                        </li>
+
+                        <li style="margin-bottom:15px; color:#b0b8c4;">
+                            <div style="display:flex; align-items:center;">
+                                <i class="fa-solid fa-user-tie" style="color:var(--neon-blue); margin-right:10px;"></i> 
+                                <strong style="color:white;">Mentorias com os CEO's</strong>
+                            </div>
+                        </li>
+                        <li style="margin-bottom:15px; color:#b0b8c4;">
+                            <div style="display:flex; align-items:center;">
+                                <i class="fa-solid fa-chart-line" style="color:var(--neon-blue); margin-right:10px;"></i> 
+                                <strong style="color:white;">Relatório de Performance</strong>
+                            </div>
+                        </li>
+                    </ul>
+                `
+            },
+            { 
+                label: "NTW Store", 
+                icon: null, 
+                customSvg: `<img src="svg/12_principal_ntw_store.svg" class="custom-icon-img" alt="NTW Store">`,
+                modalTitle: "NTW Store",
+                tabs: [
+                    {
+                        name: "Lojinha NTW",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Lojinha NTW</h3>
+                            <p style="text-align:justify;">A NTW conta com uma loja exclusiva onde os franqueados podem adquirir materiais personalizados, incluindo brindes como agendas, canetas, cadernetas Moleskine e malotes, além de uniformes e materiais de divulgação.</p>
+                            <p style="text-align:justify;">Esses itens são desenvolvidos para fortalecer a identidade da marca, garantir padronização e oferecer uma experiência diferenciada aos clientes, apoiando o sucesso e a visibilidade das unidades.</p>
+                        `
+                    },
+                    {
+                        name: "Kit Inicial",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Itens do Kit Inicial</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <ul style="list-style:none; padding:0; margin:0;">
+                                    <li><i class="fa-solid fa-box-open"></i> Cartões de Visita Digital</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Cartaz: Missão, Visão e Valores</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Balas Personalizadas</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Cordão de Crachá</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Canetas</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Caderneta Moleskine</li>
+                                </ul>
+                                <ul style="list-style:none; padding:0; margin:0;">
+                                    <li><i class="fa-solid fa-box-open"></i> Bloco de Rascunho</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Envelopes Saco</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Envelopes Carta</li>
+                                    <li><i class="fa-solid fa-box-open"></i> PINs de Metal</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Malotes</li>
+                                    <li><i class="fa-solid fa-box-open"></i> Pasta Ofício</li>
+                                </ul>
+                            </div>
+                        `
+                    },
+                    {
+                        name: "Produtos e Brindes",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Produtos e Materiais</h3>
+                            <p>Além do kit inicial, a loja oferece reposição constante de materiais essenciais para o dia a dia e para ações de marketing:</p>
+                            <ul>
+                                <li><i class="fa-solid fa-shirt"></i> <strong>Uniformes:</strong> Camisas sociais, polos e camisetas para a equipe.</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> <strong>Divulgação:</strong> Banners, folders e materiais impressos.</li>
+                                <li><i class="fa-solid fa-gift"></i> <strong>Brindes Corporativos:</strong> Itens premium para presentear clientes estratégicos.</li>
+                            </ul>
+                        `
+                    }
+                ]
+            },
+            { 
+                label: "Eventos", 
+                icon: null, 
+                customSvg: `<img src="svg/13_principal_eventos.svg" class="custom-icon-img" alt="Eventos">`,
+                modalTitle: "NTW Eventos e Experiências",
+                tabs: [
+                    {
+                        name: "NTW Summit",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">NTW Summit Brasil</h3>
+                            <p>Participantes têm acesso a mais de 24 horas de conteúdo prático, com palestras de mais de 15 especialistas renomados, focadas em temas como contabilidade consultiva, gestão estratégica, internacionalização e inovação no setor contábil.</p>
+                            <p>O evento é voltado para contadores, consultores e empreendedores que desejam expandir seus negócios, aumentar a lucratividade e se posicionar como referências em seus mercados.</p>
+                            <p>Além das palestras, o NTW Summit Brasil oferece oportunidades de networking, troca de experiências e acesso a metodologias de gestão modernas.</p>
+                        `
+                    },
+                    {
+                        name: "Vivência NTW",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Vivência NTW (Ipatinga)</h3>
+                            <p>A vivência no escritório modelo da NTW em Ipatinga é uma experiência exclusiva e imersiva, que proporciona aos franqueados a oportunidade de conhecer de perto a rotina e as melhores práticas de uma unidade de excelência da rede.</p>
+                            <p>Durante a visita, os franqueados têm acesso a processos padronizados, tecnologias exclusivas e uma cultura organizacional que reflete o compromisso da NTW com a qualidade e a inovação.</p>
+                            <p>É uma chance única de aprender, trocar experiências e se inspirar para aplicar esses conhecimentos em suas próprias unidades.</p>
+                        `
+                    },
+                    {
+                        name: "Prime Experience",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">NTW Prime Experience</h3>
+                            <p>Experiências exclusivas de alto nível para franqueados, focadas em conexões estratégicas e acesso a conteúdos e vivências diferenciadas dentro do ecossistema NTW.</p>
+                        `
+                    }
+                ]
+            },
+            { label: "Radar", icon: null, customSvg: `<img src="svg/14_principal_radar.svg" class="custom-icon-img" alt="Radar">` },
+            { 
+                label: "Modalidades", 
+                icon: null, 
+                customSvg: `<img src="svg/15_principal_modalidades.svg" class="custom-icon-img" alt="Modalidades">`,
+                modalTitle: "Modalidades de Franquias",
+                tabs: [
+                    {
+                        name: "Start",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Modalidade Start</h3>
+                            <p style="text-align:justify;">Modalidade em que o franqueado irá implantar uma unidade home office ou em coworking, sendo toda a operação processada pela Franqueadora ou por fornecedor homologado por ela indicado.</p>
+                            <p style="text-align:justify;">Uma modalidade perfeita para quem deseja ter o seu primeiro negócio contábil.</p>
+                            
+                            <h4 style="margin-top:20px; color:var(--neon-blue);">Estrutura:</h4>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> Case de Sucesso</li>
+                                <li><i class="fa-solid fa-money-bill-wave"></i> Investimento</li>
+                                <li><i class="fa-solid fa-percent"></i> Taxa de Royalties</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> Taxa de Marketing</li>
+                                <li><i class="fa-solid fa-hand-holding-dollar"></i> Condição de Pagamento</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        name: "Light Home",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Modalidade Light (Versão Home)</h3>
+                            <p style="text-align:justify;">Modalidade compacta, para quem já é empreendedor ou deseja empreender com baixo custo de investimento em cidades com até 30 mil habitantes.</p>
+                            <p style="text-align:justify;">O Franqueado irá implantar uma unidade física, para quem já possui um escritório e deseja converter a sua marca, com todas as vantagens de fazer parte da maior e mais premiada rede de escritórios de contabilidade do Brasil.</p>
+                            
+                            <h4 style="margin-top:20px; color:var(--neon-blue);">Estrutura:</h4>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> Case de Sucesso</li>
+                                <li><i class="fa-solid fa-money-bill-wave"></i> Investimento</li>
+                                <li><i class="fa-solid fa-percent"></i> Taxa de Royalties</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> Taxa de Marketing</li>
+                                <li><i class="fa-solid fa-hand-holding-dollar"></i> Condição de Pagamento</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        name: "Light Física",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Modalidade Light (Versão Física)</h3>
+                            <p style="text-align:justify;">Para as novas unidades o empreendedor contará com todo o apoio para escolha do ponto comercial e suporte à implantação do projeto.</p>
+                            <p style="text-align:justify;">Para a conversão de escritórios já estabelecidos, o franqueado contará com o suporte na implantação do projeto, para adequar-se às características do espaço e do mobiliário existente.</p>
+                            
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:15px;">
+                                <ul>
+                                    <li><i class="fa-solid fa-check"></i> Case de Sucesso</li>
+                                    <li><i class="fa-solid fa-money-bill-wave"></i> Investimento</li>
+                                    <li><i class="fa-solid fa-percent"></i> Royalties / Marketing</li>
+                                </ul>
+                                <div>
+                                    <h4 style="margin:0 0 5px 0; color:var(--neon-blue);">Projeto Arquitetônico:</h4>
+                                    <ul style="padding-left:0; list-style:none;">
+                                        <li style="margin-bottom:5px;"><i class="fa-solid fa-camera"></i> Fotos de fachada</li>
+                                        <li style="margin-bottom:5px;"><i class="fa-solid fa-camera"></i> Fotos internas</li>
+                                        <li style="margin-bottom:5px;"><i class="fa-solid fa-pen-ruler"></i> Logo e Caderno Técnico</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        name: "Express",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Modalidade Express</h3>
+                            <p style="text-align:justify;">Modalidade desenvolvida para quem deseja empreender com baixo custo de investimento, em cidades acima de 30 mil habitantes.</p>
+                            <p style="text-align:justify;">Franqueado pode implantar uma unidade home office ou coworking sem os custos de uma unidade física e com todas as vantagens de fazer parte de uma rede e de um modelo de gestão consolidados.</p>
+                            
+                            <h4 style="margin-top:20px; color:var(--neon-blue);">Estrutura:</h4>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> Case de Sucesso</li>
+                                <li><i class="fa-solid fa-money-bill-wave"></i> Investimento</li>
+                                <li><i class="fa-solid fa-percent"></i> Taxa de Royalties</li>
+                                <li><i class="fa-solid fa-bullhorn"></i> Taxa de Marketing</li>
+                                <li><i class="fa-solid fa-hand-holding-dollar"></i> Condição de Pagamento</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        name: "Select",
+                        content: `
+                            <h3 style="color:white; margin-top:0;">Modalidade Select</h3>
+                            <p style="text-align:justify;">Modalidade perfeita para quem já é empreendedor ou deseja empreender em cidades acima de 30 mil habitantes.</p>
+                            <p style="text-align:justify;">O Franqueado irá implantar uma unidade física, fazendo a conversão de sua marca, com todas as vantagens de fazer parte da maior e mais premiada rede de escritórios de contabilidade do Brasil.</p>
+                            
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:15px;">
+                                <ul>
+                                    <li><i class="fa-solid fa-check"></i> Case de Sucesso</li>
+                                    <li><i class="fa-solid fa-money-bill-wave"></i> Investimento</li>
+                                    <li><i class="fa-solid fa-percent"></i> Royalties / Marketing</li>
+                                </ul>
+                                <div>
+                                    <h4 style="margin:0 0 5px 0; color:var(--neon-blue);">Projeto Arquitetônico:</h4>
+                                    <ul style="padding-left:0; list-style:none;">
+                                        <li style="margin-bottom:5px;"><i class="fa-solid fa-camera"></i> Fotos de fachada</li>
+                                        <li style="margin-bottom:5px;"><i class="fa-solid fa-camera"></i> Fotos internas</li>
+                                        <li style="margin-bottom:5px;"><i class="fa-solid fa-pen-ruler"></i> Logo e Caderno Técnico</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    }
+                ]
+            },
+            { 
+                label: "Próximos", 
+                icon: null, 
+                customSvg: `<img src="svg/16_principal_proximos.svg" class="custom-icon-img" alt="Próximos">`,
+                modalTitle: "Próximos Passos",
+                modalDescription: `
+                    <h3 style="color:white; margin-top:0;">Jornada do Novo Franqueado</h3>
+                    <div style="position:relative; padding-left:20px; border-left: 2px solid var(--neon-blue);">
+                        <div style="margin-bottom:20px; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-circle" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">1. Pré-qualificação</strong>
+                        </div>
+                        <div style="margin-bottom:20px; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-circle" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">2. COF (Circular de Oferta de Franquia)</strong>
+                        </div>
+                        <div style="margin-bottom:20px; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-circle" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">3. Reuniões de alinhamento do modelo de negócio</strong>
+                        </div>
+                        <div style="margin-bottom:20px; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-circle" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">4. Orçamento de precificação</strong>
+                        </div>
+                        <div style="margin-bottom:20px; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-circle" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">5. Reunião de alinhamento de COF/minuta de contrato</strong>
+                        </div>
+                        <div style="margin-bottom:20px; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-circle" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">6. Reunião de fechamento</strong>
+                        </div>
+                        <div style="margin-bottom:0; padding-left:15px; position:relative;">
+                            <i class="fa-solid fa-flag-checkered" style="color:var(--neon-blue); position:absolute; left:-24px; top:0; background:#1a1f2e;"></i>
+                            <strong style="color:white;">7. Onboarding</strong>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        let isModalOpen = false; // Controle do estado do modal
+
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        const iconsLayer = document.getElementById('icons-layer');
+        const blurContainer = document.getElementById('blur-container');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const mTitle = document.getElementById('mTitle');
+        const mIcon = document.getElementById('mIcon');
+        const modalTextContainer = document.getElementById('modalTextContainer');
+        const closeModalBtn = document.getElementById('closeModal');
+        
+        // NOVO: Seleciona o botão Doctor e o botão Central
+        const btnDoctor = document.getElementById('btn-doctor');
+        const btnCenter = document.getElementById('btn-center');
+
+        let w, h, centerX, centerY, radius;
+        let currentAngle = 0, velocity = 0, isDragging = false, lastDragAngle = 0;
+        let domIcons = [];
+
+        function init() {
+            items.forEach((item, i) => {
+                const el = document.createElement('div');
+                el.className = 'orbit-element';
+                
+                let iconContent;
+                if (item.customSvg) {
+                    iconContent = item.customSvg;
+                } else {
+                    iconContent = `<i class="fa-solid ${item.icon}"></i>`;
+                }
+
+                el.innerHTML = `
+                    <div class="icon-bubble">${iconContent}</div>
+                    <div class="icon-label">${item.label}</div>
+                `;
+                el.dataset.baseAngle = (Math.PI * 2 / items.length) * i;
+                
+                el.addEventListener('click', (e) => {
+                    if (Math.abs(velocity) < 0.01) openModal(item);
+                });
+
+                iconsLayer.appendChild(el);
+                domIcons.push(el);
+            });
+
+            // --- Lógica do Doctor Mode (ATIVAR) ---
+            if(btnDoctor) {
+                btnDoctor.addEventListener('click', (e) => {
+                    e.preventDefault(); 
+                    document.body.classList.add('doctor-active'); // Força a ativação do verde
+                    velocity += 0.8; // Efeito de impulso na roda
+                });
+            }
+
+            // --- Lógica do Botão Central (DESATIVAR / RESETAR) ---
+            if(btnCenter) {
+                btnCenter.addEventListener('click', (e) => {
+                    e.preventDefault(); 
+                    document.body.classList.remove('doctor-active'); // Remove o verde, volta pro azul
+                    velocity += 0.8; // Efeito de impulso na roda para feedback
+                });
+            }
+
+            setupEvents();
+            resize();
+            window.addEventListener('resize', resize);
+            loop();
+        }
+
+        function resize() {
+            w = window.innerWidth;
+            h = window.innerHeight;
+            canvas.width = w;
+            canvas.height = h;
+            centerX = w / 2;
+            centerY = h / 2;
+            radius = Math.min(w, h) * 0.425; 
+        }
+
+        function loop() {
+            // Se o modal estiver aberto, a roda gira sozinha (efeito cinematic)
+            if (isModalOpen) {
+                currentAngle += 0.002; // Velocidade lenta e constante
+            } else {
+                // Física normal (inércia) quando fechado
+                if (!isDragging) { 
+                    velocity *= 0.95; 
+                    currentAngle += velocity; 
+                    if (Math.abs(velocity) < 0.0001) velocity = 0; 
+                }
+            }
+            
+            ctx.clearRect(0, 0, w, h);
+
+            domIcons.forEach((el) => {
+                const finalAngle = currentAngle + parseFloat(el.dataset.baseAngle);
+                const x = centerX + Math.cos(finalAngle) * radius;
+                const y = centerY + Math.sin(finalAngle) * radius;
+
+                const innerGap = 190; 
+                if(radius > innerGap) {
+                    const startX = centerX + Math.cos(finalAngle) * innerGap;
+                    const startY = centerY + Math.sin(finalAngle) * innerGap;
+                    ctx.beginPath();
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 6]);
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                }
+
+                el.style.left = `${x}px`; el.style.top = `${y}px`;
+            });
+            requestAnimationFrame(loop);
+        }
+
+        function getAngle(x, y) { return Math.atan2(y - centerY, x - centerX); }
+
+        function setupEvents() {
+            const start = (x, y) => { isDragging = true; velocity = 0; lastDragAngle = getAngle(x, y); document.body.style.cursor = 'grabbing'; };
+            const move = (x, y) => { if (!isDragging) return; const angle = getAngle(x, y); let delta = angle - lastDragAngle; if (delta > Math.PI) delta -= Math.PI * 2; if (delta < -Math.PI) delta += Math.PI * 2; currentAngle += delta; velocity = delta; lastDragAngle = angle; };
+            const end = () => { isDragging = false; document.body.style.cursor = 'default'; };
+            document.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+            document.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+            document.addEventListener('mouseup', end);
+            document.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), {passive: false});
+            document.addEventListener('touchmove', e => { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); }, {passive: false});
+            document.addEventListener('touchend', end);
+        }
+
+        function openModal(item) {
+            mTitle.textContent = item.modalTitle || item.label;
+            
+            if (item.customSvg) {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = item.customSvg;
+                const img = tempDiv.querySelector('img');
+                if(img) {
+                     mIcon.innerHTML = `<img src="${img.src}" alt="${item.label}">`;
+                } else {
+                     mIcon.innerHTML = item.customSvg;
+                }
+            } else {
+                mIcon.innerHTML = `<i class="fa-solid ${item.icon}"></i>`;
+            }
+
+            const actionButtons = `
+                <div class="modal-actions">
+                    <button class="btn-neon">Solicite demonstração</button>
+                    <button class="btn-outline">Saiba mais</button>
+                </div>
+            `;
+
+            if (item.tabs) {
+                let tabsHTML = '<div class="tabs-container">';
+                item.tabs.forEach((tab, index) => {
+                    const activeClass = index === 0 ? 'active' : '';
+                    tabsHTML += `<button class="tab-btn ${activeClass}" onclick="switchTab(this, ${index})">${tab.name}</button>`;
+                });
+                tabsHTML += '</div>';
+
+                let contentHTML = '';
+                item.tabs.forEach((tab, index) => {
+                    const activeClass = index === 0 ? 'active' : '';
+                    contentHTML += `<div class="tab-content-item ${activeClass}" id="tab-${index}">
+                        ${tab.content}
+                    </div>`;
+                });
+
+                modalTextContainer.innerHTML = tabsHTML + contentHTML + actionButtons;
+
+            } else if (item.modalDescription) {
+                modalTextContainer.innerHTML = item.modalDescription + actionButtons;
+            } else {
+                modalTextContainer.innerHTML = `
+                    <p>Conteúdo em desenvolvimento para <strong>${item.label}</strong>.</p>
+                    <p>Em breve você verá aqui todas as informações sobre esta solução.</p>
+                    ${actionButtons}
+                `;
+            }
+
+            blurContainer.classList.add('blurred');
+            modalOverlay.classList.add('active');
+            isDragging = false; velocity = 0;
+            
+            // Ativa o modo cinematic (rotação automática)
+            isModalOpen = true;
+        }
+
+        window.switchTab = function(btn, index) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.tab-content-item').forEach(c => c.classList.remove('active'));
+            document.getElementById(`tab-${index}`).classList.add('active');
+        }
+
+        function closeModal() {
+            blurContainer.classList.remove('blurred');
+            modalOverlay.classList.remove('active');
+            
+            // Desativa o modo cinematic
+            isModalOpen = false;
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+        init();
+    </script>
+</body>
+
+</html>
